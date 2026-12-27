@@ -107,7 +107,11 @@ export function fisher(a, b, c, d) {
   return Math.min(1, p)
 }
 
-/** The gap in points over groups that are compared apart (Mantel-Haenszel weights), with its 95% interval. */
+/** @typedef {[number, number]} Side good ends, issues
+ *  @typedef {{ with: Side, without: Side }} Groups */
+
+/** The gap in points over groups that are compared apart (Mantel-Haenszel weights), with its 95% interval.
+ *  @param {Groups[]} groups @returns {[number, number, number]} */
 export function joined(groups) {
   let sum = 0, variance = 0, weights = 0
   for (const { with: [a, m], without: [c, n] } of groups) {
@@ -123,8 +127,9 @@ export function joined(groups) {
 
 const holds = (row, part) => (part === 'long' ? row.length >= 1000 : row[part])
 
-/** [good ends, issues] with the part and without it. */
+/** Good ends and issues with the part and without it. @returns {Groups} */
 function tally(rows, part, by) {
+  /** @type {Groups} */
   const groups = { with: [0, 0], without: [0, 0] }
   for (const row of rows) {
     if (row[by] === 'open') continue
@@ -135,8 +140,9 @@ function tally(rows, part, by) {
   return groups
 }
 
-/** A gap is told only from 20 issues a side, 15 points and a p below 0.05 shared over the parts looked at. */
-export function verdict({ with: [a, m], without: [c, n] }, points, looked) {
+/** A gap is told only from 20 issues a side, 15 points and a p below 0.05 shared over the parts looked at. @param {Groups} groups */
+export function verdict(groups, points, looked) {
+  const { with: [a, m], without: [c, n] } = groups
   if (m < 20 || n < 20) return 'too few'
   const same = Math.sign(points) === Math.sign(a / m - c / n)
   return same && Math.abs(points) >= 15 && fisher(a, m - a, c, n - c) < 0.05 / looked ? 'gap' : 'no clear gap'
@@ -188,7 +194,7 @@ const QUERY = `query($search:String!, $after:String, $first:Int!) {
     issueCount pageInfo { hasNextPage endCursor }
     nodes { ... on PullRequest {
       repository { nameWithOwner } state merged createdAt
-      closingIssuesReferences(first: 10) { nodes {
+      closingIssuesReferences(first: 10) { nodes { # bounded-reads: a pull request that closes over 10 issues is no attempt at one
         number repository { nameWithOwner } title body state stateReason lastEditedAt author { __typename }
       } }
     } }
@@ -201,7 +207,7 @@ function gh(variables) {
     let out = '', err = ''
     child.stdout.setEncoding('utf8').on('data', (d) => { out += d })
     child.stderr.setEncoding('utf8').on('data', (d) => { err += d })
-    child.on('error', (e) => reject(e.code === 'ENOENT' ? new Error('GitHub CLI not found: install it from https://cli.github.com and run gh auth login') : e))
+    child.on('error', (/** @type {NodeJS.ErrnoException} */ e) => reject(e.code === 'ENOENT' ? new Error('GitHub CLI not found: install it from https://cli.github.com and run gh auth login') : e))
     child.on('close', (code) => (code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err.trim() || `gh ended with ${code}`))))
     child.stdin.on('error', () => {}) // gh that ends early says why on its own
     child.stdin.end(JSON.stringify({ query: QUERY, variables }))
@@ -248,7 +254,7 @@ async function readRepository(repo, { search, since, limit }) {
 }
 
 function optionsOf(args) {
-  const text = { type: 'string' }
+  const text = /** @type {const} */ ({ type: 'string' })
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { search: text, since: text, heading: text, 'per-month': text, by: text, out: text } })
   const { search = 'author:app/copilot-swe-agent', since = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), heading, by = 'merged', out } = values
   const limit = Number(values['per-month'] ?? 1000), files = positionals.length > 0 && positionals.every((p) => p.endsWith('.csv'))
