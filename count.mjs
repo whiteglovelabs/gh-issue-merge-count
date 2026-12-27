@@ -254,7 +254,7 @@ async function readRepository(repo, { search, since, limit }) {
 }
 
 function optionsOf(args) {
-  const text = /** @type {const} */ ({ type: 'string' })
+  const text = /** @type {const} */ ({ type: 'string', multiple: false })
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { search: text, since: text, heading: text, 'per-month': text, by: text, out: text } })
   const { search = 'author:app/copilot-swe-agent', since = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), heading, by = 'merged', out } = values
   const limit = Number(values['per-month'] ?? 1000), files = positionals.length > 0 && positionals.every((p) => p.endsWith('.csv'))
