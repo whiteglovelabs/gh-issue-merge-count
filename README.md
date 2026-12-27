@@ -27,7 +27,7 @@ A written check, steps, a file path or a code block made no clear difference. Lo
 
 `node count.mjs issues.csv` gives these numbers again from the saved rows.
 
-What it means for a template, and how to try one: [our article](https://www.whiteglovelabs.ai/insights/github-copilot-issue-template?utm_source=github&utm_medium=repository&utm_campaign=marketing-163).
+What it means for a template, and how to try one: [our article](https://www.whiteglovelabs.ai/insights/issue-template-github-copilot?utm_source=github&utm_medium=repository&utm_campaign=marketing-163).
 
 ## Count your own
 
