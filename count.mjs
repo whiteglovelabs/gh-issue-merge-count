@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 const USAGE = `gh issue-merge-count <owner/repo>   read a repository on GitHub, through your own signed-in gh
 gh issue-merge-count <rows.csv>...  count saved rows again
 
-  --search "<words>"   which pull requests, in GitHub search words (default: author:app/copilot-swe-agent)
+  --search "<words>"   which pull requests, in GitHub search words (default: head:copilot/, the branches Copilot opens)
   --since YYYY-MM-DD   created on or after this day (default: 180 days ago)
   --heading "<words>"  a heading of your own template, counted as one more part
   --per-month <n>      read only the newest n pull requests of each month (1 to 1000)
@@ -256,7 +256,7 @@ async function readRepository(repo, { search, since, limit }) {
 function optionsOf(args) {
   const text = /** @type {const} */ ({ type: 'string', multiple: false })
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { search: text, since: text, heading: text, 'per-month': text, by: text, out: text } })
-  const { search = 'author:app/copilot-swe-agent', since = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), heading, by = 'merged', out } = values
+  const { search = 'head:copilot/', since = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), heading, by = 'merged', out } = values
   const limit = Number(values['per-month'] ?? 1000), files = positionals.length > 0 && positionals.every((p) => p.endsWith('.csv'))
   if (!files && !(positionals.length === 1 && /^[\w.-]+\/[\w.-]+$/.test(positionals[0]))) throw new Error('name one repository as owner/repo, or files saved with --out')
   if (files && ['search', 'since', 'heading', 'per-month', 'out'].some((o) => o in values)) throw new Error('saved rows take --by only')
