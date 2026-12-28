@@ -47,7 +47,7 @@ gh issue-merge-count rows.csv --by closed
 
 ## How it counts
 
-- Copilot's pull requests are found by their branch, `head:copilot/`. By their author they are no longer found: since November 25, 2026 the search `author:app/copilot-swe-agent` gives 1 of 662 in github/gh-aw and none of 25 in microsoft/vscode (read on December 28, 2026). The three repositories above were read by author; `--search "author:app/copilot-swe-agent"` does that.
+- Copilot's pull requests are found by their branch, `head:copilot/`. By their author they are no longer found: since November 25, 2026 the search `author:app/copilot-swe-agent` gives 1 of 662 in github/gh-aw and none of 25 in microsoft/vscode (read on December 28, 2026). Over all of GitHub, for the week of December 14 to 20, it gives 109 where the branch search gives 11,561: [the searches to copy, and what they miss](https://www.whiteglovelabs.ai/insights/count-copilot-pull-requests?utm_source=github&utm_medium=repository&utm_campaign=marketing-196). The three repositories above were read by author; `--search "author:app/copilot-swe-agent"` does that.
 - An issue counts when a pull request from the search, in the same repository, is linked to close it.
 - Merged: at least one of those pull requests was merged. Not merged: all were closed. With one still open and none merged, the issue is left out.
 - An issue edited after its first pull request is left out, since what the agent read is no longer known.
