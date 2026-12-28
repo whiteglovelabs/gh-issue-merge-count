@@ -2,7 +2,8 @@
 // Counts, over the issues a coding agent opened pull requests for, whether issues with a given part
 // (a written check, steps, a file path, a code block, length) had a pull request merged more often.
 import { spawn } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const USAGE = `gh issue-merge-count <owner/repo>   read a repository on GitHub, through your own signed-in gh
@@ -201,7 +202,7 @@ const QUERY = `query($search:String!, $after:String, $first:Int!) {
   }
 }`
 
-function gh(variables) {
+function gh(variables, query = QUERY) {
   return new Promise((resolve, reject) => {
     const child = spawn('gh', ['api', 'graphql', '--input', '-'], { stdio: ['pipe', 'pipe', 'pipe'], timeout: 60_000, windowsHide: true })
     let out = '', err = ''
@@ -210,7 +211,7 @@ function gh(variables) {
     child.on('error', (/** @type {NodeJS.ErrnoException} */ e) => reject(e.code === 'ENOENT' ? new Error('GitHub CLI not found: install it from https://cli.github.com and run gh auth login') : e))
     child.on('close', (code) => (code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err.trim() || `gh ended with ${code}`))))
     child.stdin.on('error', () => {}) // gh that ends early says why on its own
-    child.stdin.end(JSON.stringify({ query: QUERY, variables }))
+    child.stdin.end(JSON.stringify({ query, variables }))
   })
 }
 
@@ -240,6 +241,13 @@ export async function readSearch(search, limit, ask = gh) {
   return { prs, total }
 }
 
+/** Ends when GitHub shows no such repository: its search answers a misspelled name with nothing found. */
+export async function mustExist(repo, ask = gh) {
+  const [owner, name] = repo.split('/')
+  const { data, errors } = await ask({ owner, name }, 'query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner } }')
+  if (!data?.repository) throw new Error(errors?.map((e) => e.message).join('; ') || `GitHub shows no repository ${repo} to your login`)
+}
+
 async function readRepository(repo, { search, since, limit }) {
   const windows = months(since, new Date().toISOString().slice(0, 10)), prs = []
   while (windows.length) {
@@ -267,14 +275,17 @@ function optionsOf(args) {
 }
 
 async function main(args) {
+  if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); return }
   let options
   try { options = optionsOf(args) } catch (e) { console.error(`${e.message}\n\n${USAGE}`); process.exitCode = 2; return }
   const { files, positionals, heading, by, out } = options
   if (files) { console.log(report(positionals.flatMap((f) => fromCsv(readFileSync(f, 'utf8'))), by)); return }
+  await mustExist(positionals[0])
   const { rows, edited } = rowsOf(await readRepository(positionals[0], options), heading && headingOf(heading))
   if (!rows.length) { console.log(`No issue with a pull request for "${options.search}" since ${options.since}. Try --search, for example --search "head:claude/" or --search "author:<login>".`); return }
   if (out) writeFileSync(out, toCsv(rows))
   console.log(report(rows, by, edited))
 }
 
-if (import.meta.main) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exitCode = 1 })
+// Not import.meta.main: before Node 22.18 it is undefined, and the command would end without a word.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exitCode = 1 })
