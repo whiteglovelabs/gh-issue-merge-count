@@ -3,12 +3,11 @@
 GitHub tells you to give Copilot complete acceptance criteria and the files to change. Does that get more of its pull requests merged in your repository? One command counts it, for Copilot or for any other coding agent.
 
 ```
-git clone https://github.com/whiteglovelabs/issue-merge-count
-cd issue-merge-count
-node count.mjs your-org/your-repo
+gh extension install whiteglovelabs/gh-issue-merge-count
+gh issue-merge-count your-org/your-repo
 ```
 
-It needs Node 22 or later and the [GitHub CLI](https://cli.github.com), signed in. There is nothing to install. It only reads, through your own `gh`, and sends nothing anywhere else.
+It needs Node 22 or later and the [GitHub CLI](https://cli.github.com), signed in. It only reads, through your own `gh`, and sends nothing anywhere else.
 
 ## What we found in three large repositories
 
@@ -25,7 +24,7 @@ It needs Node 22 or later and the [GitHub CLI](https://cli.github.com), signed i
 
 A written check, steps, a file path or a code block made no clear difference. Longer issues were merged a little less often, but that depends on where you cut: at 2,000 characters the gap is gone.
 
-`node count.mjs issues.csv` gives these numbers again from the saved rows.
+In a clone, `node count.mjs issues.csv` gives these numbers again from the saved rows.
 
 What it means for a template, and how to try one: [our article](https://www.whiteglovelabs.ai/insights/issue-template-github-copilot?utm_source=github&utm_medium=repository&utm_campaign=marketing-163).
 
@@ -33,15 +32,15 @@ What it means for a template, and how to try one: [our article](https://www.whit
 
 ```
 # your own template's heading, as one more part
-node count.mjs your-org/your-repo --heading "Definition of ready"
+gh issue-merge-count your-org/your-repo --heading "Definition of ready"
 
 # Claude Code or Codex, by the branch names they use
-node count.mjs your-org/your-repo --search "head:claude/"
-node count.mjs your-org/your-repo --search "head:codex/"
+gh issue-merge-count your-org/your-repo --search "head:claude/"
+gh issue-merge-count your-org/your-repo --search "head:codex/"
 
 # a whole year, saved, then counted by how the issue closed
-node count.mjs your-org/your-repo --since 2026-01-01 --out rows.csv
-node count.mjs rows.csv --by closed
+gh issue-merge-count your-org/your-repo --since 2026-01-01 --out rows.csv
+gh issue-merge-count rows.csv --by closed
 ```
 
 `--search` takes any [GitHub search words](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests), so `author:<login>` works too. Saved rows hold the repository, issue number, ends and parts of each issue. They hold no title, text or name.

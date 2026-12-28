@@ -1,5 +1,5 @@
 {
-  "name": "issue-merge-count",
+  "name": "gh-issue-merge-count",
   "private": true,
   "type": "module",
   "license": "MIT",

@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
-const USAGE = `node count.mjs <owner/repo>   read a repository on GitHub, through your own signed-in gh
-node count.mjs <rows.csv>...  count saved rows again
+const USAGE = `gh issue-merge-count <owner/repo>   read a repository on GitHub, through your own signed-in gh
+gh issue-merge-count <rows.csv>...  count saved rows again
 
   --search "<words>"   which pull requests, in GitHub search words (default: author:app/copilot-swe-agent)
   --since YYYY-MM-DD   created on or after this day (default: 180 days ago)
