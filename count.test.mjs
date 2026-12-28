@@ -1,7 +1,9 @@
+import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { editedAfter, fisher, fromCsv, headingOf, joined, merged, months, parts, readSearch, report, rowsOf, toCsv, verdict } from './count.mjs'
+import { editedAfter, fisher, fromCsv, headingOf, joined, merged, months, mustExist, parts, readSearch, report, rowsOf, toCsv, verdict } from './count.mjs'
 
 const repository = { nameWithOwner: 'a/b' }
 const pr = (state, nodes, createdAt = '2026-07-02T00:00:00Z') => ({ repository, state, merged: state === 'MERGED', createdAt, closingIssuesReferences: { nodes } })
@@ -92,4 +94,20 @@ test('under 20 issues a side no gap is printed, and the last line says so', () =
   const { rows } = rowsOf([pr('MERGED', [issue(1, { body: 'Test plan' })]), pr('CLOSED', [issue(2)])])
   assert.match(report(rows), /written check +1, 100% +1, 0% +- +- +too few/)
   assert.match(report(rows), /Too few issues to tell/)
+})
+
+test('the command speaks on every Node the README promises', () => {
+  const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('count.mjs', import.meta.url)), ...args], { encoding: 'utf8', timeout: 30_000 })
+  const counted = run(fileURLToPath(new URL('issues.csv', import.meta.url)))
+  assert.deepEqual([counted.status, /github\/gh-aw: 641 issues/.test(counted.stdout)], [0, true])
+  const help = run('--help')
+  assert.deepEqual([help.status, help.stderr, /--search/.test(help.stdout)], [0, '', true])
+  const bare = run()
+  assert.deepEqual([bare.status, bare.stdout, /--search/.test(bare.stderr)], [2, '', true])
+})
+
+test('a repository GitHub does not show ends the command', async () => {
+  await assert.rejects(mustExist('a/b', async () => ({ data: { repository: null } })), /no repository a\/b/)
+  await assert.rejects(mustExist('a/b', async () => ({ errors: [{ message: 'Could not resolve' }] })), /Could not resolve/)
+  await mustExist('a/b', async () => ({ data: { repository: { nameWithOwner: 'a/b' } } }))
 })

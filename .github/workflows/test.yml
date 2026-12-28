@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22.0.0, 22] # the oldest the README promises, and the newest 22
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -17,7 +18,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - run: node --test
   gate:
     needs: test
