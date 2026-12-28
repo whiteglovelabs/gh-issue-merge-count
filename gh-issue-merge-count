@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# What `gh issue-merge-count` runs: GitHub's command line starts the file named as the repository.
+command -v node >/dev/null || { echo "gh issue-merge-count needs Node 22 or later: https://nodejs.org" >&2; exit 1; }
+here=${0//\\//}
+exec node "${here%/*}/count.mjs" "$@"
